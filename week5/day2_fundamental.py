@@ -418,7 +418,7 @@ def main():
         writer.writeheader()
         writer.writerows(results)
 
-    print("\n" + "=" * 60)
+    print("\n" + "=" * 60)  
     print("DAY 2 COMPLETED")
     print("=" * 60)
 

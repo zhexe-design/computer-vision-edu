@@ -113,21 +113,21 @@ pip install open3d numpy scipy matplotlib imageio
 ### Day 3 — global registration experiments
 
 ```powershell
-python "week4/day 3/day3_global_registration.py"
+python "week4/day3/day3_global_registration.py"
 ```
 
 ### Day 4 — register two scans
 
 ```powershell
-python "week4/day 4/day4_phone_scans.py" `
-  --source "week4/day 4/data/scan1.ply" `
-  --target "week4/day 4/data/scan2.ply"
+python "week4/day4/day4_phone_scans.py" `
+  --source "week4/day4/data/scan1.ply" `
+  --target "week4/day4/data/scan2.ply"
 ```
 
 ### Day 5 — registration pipeline
 
 ```powershell
-python "week4/day 5/register.py" `
+python "week4/day5/register.py" `
   --source "path/to/scan1.ply" `
   --target "path/to/scan2.ply" `
   --method p2l `
@@ -140,24 +140,24 @@ Supported methods: `p2p`, `p2l`, and `my_icp`. Use `--no-global` to skip coarse 
 
 ## Project structure
 
-The paths below reflect the folder names currently used in the project, including spaces in `day 3`, `day 4`, and `day 5`.
+The paths below reflect the updated folder names: `day3`, `day4`, and `day5`.
 
 ```text
 week4/
 ├── README.md
-├── day 3/
+├── day3/
 │   ├── day3_global_registration.py
 │   └── results/
 │       └── day3/
 │           ├── *.csv
 │           └── *.png
-├── day 4/
+├── day4/
 │   ├── day4_phone_scans.py
 │   └── data/
 │       ├── scan1.ply
 │       ├── scan2.ply
 │       └── scan3.ply
-├── day 5/
+├── day5/
 │   ├── register.py
 │   └── results/
 │       ├── metrics.json
