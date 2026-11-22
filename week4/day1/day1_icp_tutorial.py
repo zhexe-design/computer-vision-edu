@@ -24,7 +24,8 @@ import matplotlib.pyplot as plt
 # ============================================================
 # CONFIGURATION
 # ============================================================
-
+NORMAL_RADIUS = 0.1
+MAX_NN = 30
 ROOT = Path(__file__).resolve().parents[1]
 
 RESULTS = ROOT / "results"
@@ -35,7 +36,7 @@ PLOTS_DIR = RESULTS / "plots"
 for folder in [ICP_RESULTS, METRICS_DIR, PLOTS_DIR]:
     folder.mkdir(parents=True, exist_ok=True)
 
-THRESHOLDS = [0.01, 0.02, 0.05, 0.1]
+THRESHOLDS = [0.01, 0.02, 0.05, 0.10]
 
 MAX_ITERATIONS = 200
 
@@ -68,6 +69,20 @@ def load_point_clouds():
 
     return source, target
 
+def print_cloud_scale(source, target):
+    print("\n[Cloud Scale Analysis]")
+
+    for name, cloud in [("Source", source), ("Target", target)]:
+        points = np.asarray(cloud.points)
+
+        bbox = cloud.get_axis_aligned_bounding_box()
+        extent = bbox.get_extent()
+
+        print(f"\n{name}:")
+        print(f"  Points: {len(points)}")
+        print(f"  Bounding box: {extent}")
+        print(f"  Diagonal: {np.linalg.norm(extent):.4f}")
+
 
 # ============================================================
 # 2. VISUALIZATION
@@ -99,14 +114,19 @@ def estimate_normals(source, target):
     target_copy = o3d.geometry.PointCloud(target)
 
     search_param = o3d.geometry.KDTreeSearchParamHybrid(
-        radius=0.1,
-        max_nn=30
+        radius=NORMAL_RADIUS,
+        max_nn=MAX_NN
     )
 
     source_copy.estimate_normals(search_param)
     target_copy.estimate_normals(search_param)
 
+    source_copy.normalize_normals()
+    target_copy.normalize_normals()
+
     print("Normals estimated.")
+    print(f"Search radius: {NORMAL_RADIUS}")
+    print(f"Maximum neighbors: {MAX_NN}")
 
     return source_copy, target_copy
 
@@ -390,6 +410,10 @@ def main():
     print("=" * 55)
 
     source, target = load_point_clouds()
+    
+    source, target = load_point_clouds()
+
+    print_cloud_scale(source, target)
 
     # Initial visualization
     visualize_clouds(
