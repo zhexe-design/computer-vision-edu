@@ -62,7 +62,7 @@ reflected[:, 0] *= -1
 R_reflection, t_reflection = best_fit_transform(
     source,
     reflected
-)
+)  
 
 det_reflection = np.linalg.det(R_reflection)
 
@@ -71,4 +71,4 @@ print(f"Determinant: {det_reflection:.10f}")
 
 assert np.isclose(det_reflection, 1.0)
 
-print("REFLECTION CORRECTION PASSED")
+print("REFLECTION CORRECTION PASSED")  

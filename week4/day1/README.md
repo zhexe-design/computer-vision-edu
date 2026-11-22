@@ -17,9 +17,9 @@ The goal is to understand the mathematical foundations of point cloud alignment,
 
 ---
 
-## Part 1 — ICP Registration with Open3D
+# Part 1 — ICP Registration with Open3D
 
-### 1. Dataset
+## 1. Dataset
 
 The experiments use the built-in Open3D demonstration dataset:
 
@@ -27,16 +27,16 @@ The experiments use the built-in Open3D demonstration dataset:
 
 It contains two 3D point clouds:
 
-- Source — the point cloud being transformed.
-- Target — the reference point cloud.
+- **Source** — the point cloud being transformed.
+- **Target** — the reference point cloud.
 
 The dataset is downloaded automatically by Open3D.
 
-### 2. Registration Methods
+## 2. Registration Methods
 
 Two ICP algorithms are evaluated.
 
-**Point-to-Point ICP**
+### Point-to-Point ICP
 
 Minimizes the Euclidean distance between corresponding points.
 
@@ -44,7 +44,7 @@ Minimizes the Euclidean distance between corresponding points.
 - Uses point-to-point correspondences.
 - Provides a basic registration approach.
 
-**Point-to-Plane ICP**
+### Point-to-Plane ICP
 
 Minimizes the distance between source points and tangent planes of the target surface.
 
@@ -52,7 +52,7 @@ Minimizes the distance between source points and tangent planes of the target su
 - Often converges faster on smooth surfaces.
 - Can provide better alignment for structured surfaces.
 
-### 3. Experimental Parameters
+## 3. Experimental Parameters
 
 Maximum ICP iterations: `200`
 
@@ -67,15 +67,15 @@ Correspondence distance thresholds:
 
 The threshold is expressed in the coordinate units of the point cloud.
 
-### 4. Evaluation Metrics
+## 4. Evaluation Metrics
 
-**Fitness**
+### Fitness
 
 Measures the proportion of source points that have valid correspondences within the specified distance threshold.
 
 Higher values generally indicate greater overlap.
 
-**Inlier RMSE**
+### Inlier RMSE
 
 Measures the root mean square distance between accepted correspondences.
 
@@ -83,7 +83,7 @@ Lower values indicate smaller registration errors.
 
 Both metrics must be considered together when evaluating registration quality.
 
-### 5. Experiment Results
+## 5. Experiment Results
 
 The following graphs are generated:
 
@@ -92,7 +92,9 @@ The following graphs are generated:
 
 The registration results are saved as PLY point clouds for further visualization.
 
-### 6. ICP Results
+## 6. ICP Results — Day 1
+
+The following table is reserved for the threshold-based experiments performed on Day 1.
 
 | Method | Threshold | Fitness | Inlier RMSE |
 |---|---:|---:|---:|
@@ -103,13 +105,21 @@ The registration results are saved as PLY point clouds for further visualization
 | Point-to-Point | 0.05 | — | — |
 | Point-to-Plane | 0.05 | — | — |
 
-*Actual experimental values will be added after execution.*
+**Note:** The exact numerical results for these experiments have not yet been verified in the available reports.
+
+Run the experiment to obtain the missing values:
+
+```bash
+python week4/day1/day1_icp_tutorial.py
+```
+
+Copy the corresponding Fitness and Inlier RMSE values from the console output or generated metrics files.
 
 ---
 
-## Part 2 — CIFAR-10 CNN with PyTorch
+# Part 2 — CIFAR-10 CNN with PyTorch
 
-### 1. Dataset
+## 1. Dataset
 
 The project uses the CIFAR-10 image classification dataset.
 
@@ -125,7 +135,7 @@ The original CIFAR-10 training dataset is split reproducibly using a fixed rando
 
 The test dataset remains separate throughout training.
 
-### 2. CNN Architecture
+## 2. CNN Architecture
 
 The implemented CNN contains three convolutional blocks.
 
@@ -142,7 +152,7 @@ The implemented CNN contains three convolutional blocks.
 | Classifier | Fully Connected Layers |
 | Output | 10 classes |
 
-### 3. Training Configuration
+## 3. Training Configuration
 
 | Parameter | Value |
 |---|---|
@@ -151,12 +161,11 @@ The implemented CNN contains three convolutional blocks.
 | Learning Rate | 0.001 |
 | Weight Decay | 0.0001 |
 | Batch Size | 128 |
-| Epochs | 25 |
 | Scheduler | CosineAnnealingLR |
 | Loss Function | CrossEntropyLoss |
 | Random Seed | 42 |
 
-### 4. Data Augmentation
+## 4. Data Augmentation
 
 Training images are augmented using:
 
@@ -166,7 +175,7 @@ Training images are augmented using:
 
 Validation and test images are normalized without random augmentation.
 
-### 5. Model Evaluation
+## 5. Model Evaluation
 
 The training pipeline tracks four metrics after every epoch:
 
@@ -183,7 +192,7 @@ After training, the saved best checkpoint is evaluated on the independent test d
 
 This is an experimental target, not a guaranteed result.
 
-### 6. Training Visualizations
+## 6. Training Visualizations
 
 The following graphs are generated:
 
@@ -197,59 +206,162 @@ These graphs help identify:
 - Training convergence.
 - Differences between training and validation performance.
 
-### 7. CNN Results
+## 7. CNN Results
+
+The following results are available from the CIFAR-10 experiment documented in Day 3.
 
 | Metric | Result |
 |---|---:|
-| Best Epoch | — |
-| Best Validation Accuracy | — |
-| Final Test Accuracy | — |
-| Final Test Loss | — |
+| Training Epochs | 50 |
+| Best Validation Accuracy | 93.00% |
+| Final Test Accuracy | 92.01% |
+| Training Time | 5,970 s |
+| Target Accuracy | ≥70% |
+| Target Achieved | YES |
 
-*Actual values will be added after training.*
+**Important:** These values come from the Day 3 experiment, not a separately verified Day 1 training run.
+
+The final test accuracy was measured after reloading the saved model checkpoint.
+
+### Results Analysis
+
+The trained CNN achieved:
+
+- 93.00% best validation accuracy.
+- 92.01% test accuracy.
+- Performance exceeding the initial 70% target by 22.01 percentage points.
+
+The small difference between validation and test accuracy suggests good generalization on the independent test dataset.
+
+The exact Best Epoch and Final Test Loss are not included because their values have not been verified.
+
+**Source:** `week4/day3/results/day3/cifar_test_report.txt`
 
 ---
 
-## Project Structure
+# Part 3 — Additional Experiments
+
+## 1. Day 3 — ICP Method Comparison
+
+Additional experiments compare Open3D Point-to-Point and Point-to-Plane ICP.
+
+| Method | Iterations | Initial RMSE | Final RMSE |
+|---|---:|---:|---:|
+| Open3D Point-to-Point | 13 | 0.002435 | ~1.4e-16 |
+| Open3D Point-to-Plane | 4 | 0.000781 | ~3.7e-17 |
+
+### Observations
+
+- Point-to-Plane converged in fewer iterations.
+- Both methods achieved extremely small final RMSE values.
+- Point-to-Plane started with a lower initial RMSE.
+
+These experiments demonstrate how different ICP error formulations influence convergence.
+
+**Source:** `week4/day3/results/day3/icp_method_comparison.csv`
+
+## 2. Day 4 — Real Scan Registration
+
+Registration experiments were performed using three point cloud scans.
+
+Two approaches were compared:
+
+- Open3D Point-to-Plane ICP.
+- Custom Point-to-Point ICP.
+
+### Registration Results
+
+| Scan Pair | Method | Fitness | Inlier RMSE |
+|---|---|---:|---:|
+| scan1 → scan2 | Open3D | 0.6658 | 0.022309 |
+| scan1 → scan2 | Custom ICP | 0.6665 | 0.022146 |
+| scan2 → scan3 | Open3D | 0.8020 | 0.022053 |
+| scan2 → scan3 | Custom ICP | 0.8123 | 0.022970 |
+
+### Registration Pipeline — scan1 → scan2
+
+| Stage | Fitness | Inlier RMSE |
+|---|---:|---:|
+| Before Registration | 0.1823 | 0.053558 |
+| After RANSAC | 0.6710 | 0.029001 |
+| RANSAC + Open3D Point-to-Plane | 0.6658 | 0.022310 |
+| RANSAC + Custom Point-to-Point | 0.6665 | 0.022147 |
+
+### Observations
+
+- RANSAC significantly improved the initial alignment.
+- Both ICP implementations reduced the registration error.
+- Custom ICP achieved slightly higher fitness and lower RMSE for scan1 → scan2.
+- For scan2 → scan3, Custom ICP achieved higher fitness but slightly higher RMSE than Open3D.
+
+These results demonstrate that the best registration method depends on the input point clouds and evaluation metrics.
+
+**Results:** `results/day4/metrics.json`
+
+---
+
+# Project Structure
 
 ```text
 computer-vision-edu/
 │
 ├── week4/
-│   ├── day1_icp_tutorial.py
-│   ├── day1_cifar10.py
-│   └── README.md
+│   ├── README.md
+│   ├── __init__.py
+│   │
+│   ├── src/
+│   │   ├── __init__.py
+│   │   ├── my_icp.py
+│   │   └── test_icp.py
+│   │
+│   ├── day1/
+│   │   ├── README.md
+│   │   ├── __init__.py
+│   │   ├── day1_icp_tutorial.py
+│   │   ├── day1_cifar10.py
+│   │   └── results/
+│   │
+│   ├── day2/
+│   │   ├── __init__.py
+│   │   └── main.py
+│   │
+│   ├── day3/
+│   │   ├── __init__.py
+│   │   ├── day3_global_registration.py
+│   │   ├── day3_cifar10.py
+│   │   └── results/
+│   │       └── day3/
+│   │           ├── cifar_test_report.txt
+│   │           ├── icp_method_comparison.csv
+│   │           └── training_history.csv
+│   │
+│   ├── day4/
+│   │   ├── __init__.py
+│   │   ├── day4_data_download.py
+│   │   ├── day4_phone_scans.py
+│   │   ├── fix_pointcloud.py
+│   │   └── data/                 # Downloaded separately
+│   │       ├── scan1.ply
+│   │       ├── scan2.ply
+│   │       └── scan3.ply
+│   │
+│   └── day5/
+│       ├── __init__.py
+│       ├── register.py
+│       └── results/
 │
 ├── results/
-│   ├── icp/
-│   │   ├── point_to_point_aligned.ply
-│   │   ├── point_to_point_target.ply
-│   │   ├── point_to_plane_aligned.ply
-│   │   └── point_to_plane_target.ply
-│   │
-│   ├── cifar10/
-│   │   ├── models/
-│   │   │   └── best_cifar10_cnn.pth
-│   │   ├── metrics/
-│   │   │   ├── training_history.csv
-│   │   │   └── test_metrics.json
-│   │   └── plots/
-│   │       ├── loss.png
-│   │       └── accuracy.png
-│   │
-│   ├── metrics/
-│   │   ├── day1_icp_metrics.csv
-│   │   └── day1_icp_metrics.json
-│   │
-│   └── plots/
-│       ├── day1_fitness.png
-│       └── day1_rmse.png
+│   └── day4/
+│       └── metrics.json
 │
-└── data/
-    └── cifar10/
+└── README.md
 ```
 
-## Technologies
+**Note:** Large datasets and generated point clouds are not necessarily stored in Git. Download scripts are provided where applicable.
+
+---
+
+# Technologies
 
 - Python
 - Open3D
@@ -260,7 +372,9 @@ computer-vision-edu/
 - Torchvision
 - CIFAR-10
 
-## Key Takeaways
+---
+
+# Key Takeaways
 
 1. ICP is an iterative local optimization algorithm that requires a reasonable initial alignment.
 2. Point-to-Point and Point-to-Plane ICP use different distance minimization strategies.
@@ -268,10 +382,7 @@ computer-vision-edu/
 4. Fitness and Inlier RMSE should be interpreted together.
 5. Validation data is essential for monitoring generalization and identifying overfitting.
 6. A separate test dataset provides an independent evaluation of the trained CNN.
+7. RANSAC can provide a reliable initial transformation for challenging point cloud registration tasks.
+8. Custom ICP implementations can achieve results comparable to Open3D on real scan registration tasks.
 
-## Next Steps
-
-- **Day 2:** Implement a custom ICP algorithm using NumPy and SciPy, including nearest-neighbor search and SVD-based rigid transformation estimation.
-- **Day 3:** Compare custom ICP against Open3D and investigate registration performance.
-- **Day 4:** Register personal smartphone scans.
-- **Day 5:** Complete experiments, comparison tables, and visualization outputs.
+---

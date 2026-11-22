@@ -4,3 +4,7 @@ imageio
 PyYAML
 open3d
 matplotlib
+scipy
+Pillow
+torch
+torchvision
