@@ -123,8 +123,32 @@ def best_fit_transform(A, B):
         Translation vector (3,).
     """
 
-    assert A.shape == B.shape
-    assert A.shape[1] == 3
+    A = np.asarray(A, dtype=np.float64)
+    B = np.asarray(B, dtype=np.float64)
+
+    if A.ndim != 2 or B.ndim != 2:
+        raise ValueError("Point arrays must be 2D.")
+
+    if A.shape != B.shape or A.shape[1] != 3:
+        raise ValueError("A and B must have the same shape (N, 3).")
+
+    if len(A) < 3:
+        raise ValueError("At least 3 point correspondences are required.")
+
+    if not np.isfinite(source).all():
+        raise ValueError("Source contains NaN or infinite values.")
+    
+    if not np.isfinite(target).all():
+        raise ValueError("Target contains NaN or infinite values.")
+
+    if max_iter < 1:
+        raise ValueError("max_iter must be at least 1.")
+
+    if tol < 0:
+        raise ValueError("tol must be non-negative.")
+
+    if max_correspondence_distance <= 0:
+        raise ValueError("max_correspondence_distance must be positive.")
 
     # Step 1: Calculate centroids
     centroid_A = np.mean(A, axis=0)
@@ -234,7 +258,10 @@ def test_best_fit_transform():
     print("\nEstimated translation:")
     print(estimated_t)
 
-    passed = angle_error < 0.01
+    passed = (
+        angle_error < 0.01
+        and translation_error < 1e-6
+)
 
     print(
         "\nTEST:",
@@ -391,16 +418,17 @@ def icp(
         # Step 7: Check convergence
         if len(rmse_history) > 1:
 
-            improvement = abs(
-                rmse_history[-2] - rmse_history[-1]
+            previous_rmse = rmse_history[-2]
+            current_rmse = rmse_history[-1]
+            relative_improvement = (
+                abs(previous_rmse - current_rmse)
+                / max(previous_rmse, 1e-12)
             )
 
-            if improvement < tol:
-
+            if relative_improvement < tol:
                 print(
                     f"\nConverged after {iteration + 1} iterations."
                 )
-
                 break
 
     print("\nICP finished.")
