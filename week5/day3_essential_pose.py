@@ -21,6 +21,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+import yaml
 
 
 # ============================================================
@@ -33,7 +34,7 @@ DATA_DIR = ROOT / "data"
 RESULTS_DIR = ROOT / "results"
 
 MATCHES_DIR = RESULTS_DIR / "matches"
-FUNDAMENTAL_DIR = RESULTS_DIR / "fundamental"
+FUNDAMENTAL_DIR = RESULTS_DIR / "metrics"
 
 OUTPUT_DIR = RESULTS_DIR / "essential" / "pair_A"
 
@@ -50,8 +51,8 @@ CALIBRATION_FILE = DATA_DIR / "calib.yaml"
 
 # These are default candidates.
 # Adjust them to match the actual filenames produced by Day 1 and Day 2.
-MATCH_FILE = MATCHES_DIR / "pair_A_matches.npz"
-F_FILE = FUNDAMENTAL_DIR / "pair_A_F.npy"
+MATCH_FILE = MATCHES_DIR / "A_sift.npz"
+F_FILE = FUNDAMENTAL_DIR / "A_F.npz"
 
 RANSAC_THRESHOLD = 1.0
 
@@ -61,41 +62,27 @@ RANSAC_THRESHOLD = 1.0
 # ============================================================
 
 def load_calibration(path):
-    """Load camera matrix from OpenCV YAML calibration file."""
+    """Load camera intrinsics and distortion coefficients."""
 
     if not path.exists():
-        raise FileNotFoundError(
-            f"Calibration file not found: {path}"
-        )
+        raise FileNotFoundError(f"Calibration file not found: {path}")
 
-    fs = cv2.FileStorage(
-        str(path),
-        cv2.FILE_STORAGE_READ
-    )
+    with open(path, "r", encoding="utf-8") as file:
+        cfg = yaml.safe_load(file)
 
-    if not fs.isOpened():
-        raise RuntimeError(
-            f"Cannot open calibration file: {path}"
-        )
+    if "K" not in cfg or "dist" not in cfg:
+        raise KeyError("Calibration must contain K and dist.")
 
-    K = None
+    K = np.asarray(cfg["K"], dtype=np.float64)
+    dist = np.asarray(cfg["dist"], dtype=np.float64)
 
-    for key in ("camera_matrix", "K", "cameraMatrix", "mtx"):
-        node = fs.getNode(key)
+    if K.shape != (3, 3):
+        raise ValueError(f"Expected K shape (3, 3), got {K.shape}")
 
-        if not node.empty():
-            K = node.mat()
-            if K is not None:
-                break
+    if not np.all(np.isfinite(K)) or not np.all(np.isfinite(dist)):
+        raise ValueError("Calibration contains invalid values.")
 
-    fs.release()
-
-    if K is None:
-        raise RuntimeError(
-            "Camera matrix not found in calibration YAML."
-        )
-
-    return K.astype(np.float64)
+    return K, dist
 
 
 # ============================================================
@@ -142,18 +129,24 @@ def load_matches(path):
 def load_fundamental(path):
     if not path.exists():
         raise FileNotFoundError(
-            f"Fundamental Matrix not found: {path}\n"
-            "Check the output filename from Day 2."
+            f"Fundamental Matrix not found: {path}"
         )
 
-    F = np.load(path)
+    with np.load(path) as data:
+        if "F" not in data:
+            raise KeyError(
+                f"Key 'F' not found. Available keys: {list(data.keys())}"
+            )
+
+        F = np.asarray(data["F"], dtype=np.float64)
 
     if F.shape != (3, 3):
-        raise ValueError(
-            f"Expected F shape (3, 3), got {F.shape}"
-        )
+        raise ValueError(f"Expected F shape (3, 3), got {F.shape}")
 
-    return F.astype(np.float64)
+    if not np.all(np.isfinite(F)):
+        raise ValueError("Fundamental Matrix contains invalid values.")
+
+    return F
 
 
 # ============================================================
@@ -225,7 +218,7 @@ def main():
 
     print("\n[1] Loading calibration...")
 
-    K = load_calibration(CALIBRATION_FILE)
+    K, dist = load_calibration(CALIBRATION_FILE)
 
     print("Camera matrix K:")
     print(K)
@@ -240,6 +233,28 @@ def main():
         raise RuntimeError(
             "At least 5 correspondences are required."
         )
+
+    # --------------------------------------------------------
+    # Undistort matched points
+    # --------------------------------------------------------
+
+    print("\n[3] Undistorting matched points...")
+
+    pts1_normalized = cv2.undistortPoints(
+        pts1.reshape(-1, 1, 2),
+        K,
+        dist,
+        P=K
+    ).reshape(-1, 2)
+
+    pts2_normalized = cv2.undistortPoints(
+        pts2.reshape(-1, 1, 2),
+        K,
+        dist,
+        P=K
+    ).reshape(-1, 2)
+
+    print("Matched points undistorted.")
 
     print("\n[3] Loading Fundamental Matrix...")
 
@@ -279,8 +294,8 @@ def main():
     print("\n[5] Estimating E directly from correspondences...")
 
     E, mask_E = cv2.findEssentialMat(
-        pts1,
-        pts2,
+        pts1_normalized,
+        pts2_normalized,
         K,
         method=cv2.RANSAC,
         prob=0.999,
@@ -313,8 +328,8 @@ def main():
 
     _, R, t, mask_pose = cv2.recoverPose(
         E,
-        pts1,
-        pts2,
+        pts1_normalized,
+        pts2_normalized,
         K,
         mask=mask_E
     )
@@ -387,8 +402,10 @@ def main():
         rotation_angle=angle,
         essential_inliers=inlier_count,
         pose_inliers=pose_inliers,
-        points1=pts1,
-        points2=pts2
+        points1=pts1_normalized,
+        points2=pts2_normalized,
+        mask_E=mask_E,
+        mask_pose=mask_pose
     )
 
     np.savetxt(

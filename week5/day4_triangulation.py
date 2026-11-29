@@ -30,6 +30,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 import open3d as o3d
+import yaml
 
 
 # ============================================================
@@ -73,10 +74,6 @@ STD_RATIO = 2.0
 # Camera visualization
 CAMERA_SCALE = 0.3
 
-# Set True if Day 1 feature coordinates were calculated
-# on undistorted images.
-POINTS_ARE_UNDISTORTED = True
-
 
 # ============================================================
 # UTILITIES
@@ -100,70 +97,29 @@ def validate_file(path):
 # ============================================================
 
 def load_calibration(path):
-    """
-    Load camera intrinsics and distortion coefficients
-    from OpenCV YAML.
-    """
+    """Load camera intrinsics and distortion coefficients."""
 
     validate_file(path)
 
-    fs = cv2.FileStorage(
-        str(path),
-        cv2.FILE_STORAGE_READ
-    )
+    with open(path, "r", encoding="utf-8") as file:
+        cfg = yaml.safe_load(file)
 
-    if not fs.isOpened():
-        raise RuntimeError(
-            f"Cannot open calibration file: {path}"
-        )
+    if "K" not in cfg or "dist" not in cfg:
+        raise KeyError("Calibration must contain K and dist.")
 
-    K = None
-    dist = None
+    K = np.asarray(cfg["K"], dtype=np.float64)
+    dist = np.asarray(cfg["dist"], dtype=np.float64)
 
-    for key in (
-        "camera_matrix",
-        "K",
-        "cameraMatrix",
-        "mtx"
-    ):
-        node = fs.getNode(key)
+    if K.shape != (3, 3):
+        raise ValueError(f"Invalid camera matrix shape.")
+    
+    if K[0, 0] <= 0 or K[1, 1] <= 0:
+        raise ValueError("Invalid focal lengths.")
 
-        if not node.empty():
-            K = node.mat()
+    if not np.all(np.isfinite(K)) or not np.all(np.isfinite(dist)):
+        raise ValueError("Invalid calibration values.")
 
-            if K is not None:
-                break
-
-    for key in (
-        "dist_coeffs",
-        "distortion_coefficients",
-        "dist",
-        "distCoeffs"
-    ):
-        node = fs.getNode(key)
-
-        if not node.empty():
-            dist = node.mat()
-
-            if dist is not None:
-                break
-
-    fs.release()
-
-    if K is None:
-        raise RuntimeError(
-            "Camera matrix not found in calibration YAML."
-        )
-
-    if dist is None:
-        raise RuntimeError(
-            "Distortion coefficients not found in calibration YAML."
-        )
-
-    return (
-        K.astype(np.float64),
-        dist.astype(np.float64)
-    )
+    return K, dist
 
 
 # ============================================================
@@ -700,6 +656,11 @@ def clean_point_cloud(pcd):
         nb_neighbors=NB_NEIGHBORS,
         std_ratio=STD_RATIO
     )
+    
+    if len(pcd.points) <= NB_NEIGHBORS:
+        raise RuntimeError(
+            "Not enough points for Statistical Outlier Removal."
+        )
 
     after = len(cleaned.points)
 
@@ -738,8 +699,6 @@ def create_camera_geometry(
     Camera 2:
         R = estimated rotation
         t = estimated translation
-
-    Open3D expects world-to-camera extrinsics.
     """
 
     I = np.eye(3)
@@ -1126,36 +1085,28 @@ def main():
             "Pair A images have different resolutions."
         )
 
-    if (w, h) != (2528, 1284):
-        print(
-            f"WARNING: Expected calibration resolution "
-            f"2528x1284, got {w}x{h}."
+    if (w, h) != (2560, 1441):
+        raise ValueError(
+            f"Expected image resolution 2560x1441, got {w}x{h}."
         )
 
     # --------------------------------------------------------
     # 4. Undistort images
     # --------------------------------------------------------
 
-    if POINTS_ARE_UNDISTORTED:
 
-        img1_undist = load_undistorted_image(
-            IMAGE1_PATH,
-            K,
-            dist
-        )
+    img1_undist = load_undistorted_image(
+        IMAGE1_PATH,
+        K,
+        dist
+    )
 
-        img2_undist = load_undistorted_image(
-            IMAGE2_PATH,
-            K,
-            dist
-        )
+    img2_undist = load_undistorted_image(
+        IMAGE2_PATH,
+        K,
+        dist
+    )
 
-    else:
-        raise RuntimeError(
-            "Day 1 points are marked as distorted. "
-            "Undistort the keypoint coordinates consistently "
-            "before running triangulation."
-        )
 
     # --------------------------------------------------------
     # 5. Recover pose inliers

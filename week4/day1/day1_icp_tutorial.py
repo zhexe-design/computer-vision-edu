@@ -38,7 +38,7 @@ for folder in [ICP_RESULTS, METRICS_DIR, PLOTS_DIR]:
 
 THRESHOLDS = [0.01, 0.02, 0.05, 0.10]
 
-MAX_ITERATIONS = 200
+NS = 200
 
 # Initial transformation from the Open3D ICP tutorial.
 INITIAL_TRANSFORMATION = np.array([
